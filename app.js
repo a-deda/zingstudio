@@ -101,7 +101,8 @@
     }
     return { title: out.TIT2, artist: out.TPE1 };
   }
-  const clean = s => (s || '').replace(/[\(\[][^\)\]]*(instrumental|karaoke|backing|minus|lyrics?|version|official)[^\)\]]*[\)\]]/ig, '').replace(/\b(instrumental|karaoke( version)?|backing track)\b/ig, '').replace(/\s+/g, ' ').replace(/[-–\s]+$/, '').trim();
+  const byRe = /[\(\[]?\s*(?:originally performed by|in the style of|as made famous by|made famous by)\s+([^\)\]]+)[\)\]]?/i;
+  const clean = s => (s || '').replace(byRe, '').replace(/[\(\[]\s*(?:feat\.?|ft\.?|featuring)[^\)\]]*[\)\]]/ig, '').replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?.*$/i, '').replace(/[\(\[][^\)\]]*(audio|video|hq|hd)[^\)\]]*[\)\]]/ig, '').replace(/[\(\[][^\)\]]*(instrumental|karaoke|backing|minus|lyrics?|version|official)[^\)\]]*[\)\]]/ig, '').replace(/\b(instrumental|karaoke( version)?|backing track)\b/ig, '').replace(/\s+/g, ' ').replace(/[-–\s]+$/, '').trim();
 
   async function loadFile(f) {
     if (!f) return; stopAll();
@@ -111,7 +112,8 @@
       let rec = await DB.get('songs', id);
       if (!rec) {
         let artist = tags.artist, title = tags.title;
-        if (!title) { const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' '), m = base.split(/\s+[-–]\s+/); if (m.length > 1) { artist = artist || m[0]; title = m.slice(1).join(' - '); } else title = base; }
+        if (!title) { const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/^\d{1,3}[\s.\-]+/, ''), m = base.split(/\s+[-–]\s+/); if (m.length > 1) { artist = artist || m[0]; title = m.slice(1).join(' - '); } else title = base; }
+        const by = (title || '').match(byRe); if (by && (!artist || /karaoke|instrumental|backing/i.test(artist))) artist = by[1].trim();
         rec = { id, name: f.name, artist: clean(artist), title: clean(title), blob: f, updated: Date.now() };
       }
       await openSong(rec, ab);
@@ -178,27 +180,67 @@
   });
 
   /* ---------- songtekst ---------- */
+  /* LRCLIB (getimede teksten) met time-out en herhaalpogingen bij drukte; lyrics.ovh als reserve */
+  async function getJSON(url, say) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000); let res;
+      try { res = await fetch(url, { signal: ac.signal }); }
+      catch (e) { clearTimeout(to); throw new Error(e.name === 'AbortError' ? 'timeout' : 'network'); }
+      clearTimeout(to);
+      if (res.status === 404) return null;
+      if (res.status === 503 || res.status === 429 || res.status === 502 || res.status === 504) {
+        const ra = Math.min(8, +res.headers.get('Retry-After') || 2 * (attempt + 1));
+        say && say(`LRCLIB is druk, nieuwe poging over ${ra} s…`); await new Promise(r => setTimeout(r, ra * 1000)); continue;
+      }
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json();
+    }
+    throw new Error('busy');
+  }
+  const LRC = 'https://lrclib.net/api';
+  let searchSeq = 0;
   async function search() {
     const a = $('artist').value.trim(), t = $('title').value.trim(); if (!t) { $('lyrSt').textContent = 'Vul minstens een titel in.'; return; }
-    $('lyrSt').textContent = 'Zoeken…'; $('res').innerHTML = '';
-    const q = new URLSearchParams({ track_name: t }); if (a) q.set('artist_name', a);
+    const seq = ++searchSeq, say = m => { if (seq === searchSeq) $('lyrSt').textContent = m; }, errs = [];
+    say('Zoeken…'); $('res').innerHTML = ''; $('bSearch').disabled = true;
+    const tryIt = async f => { try { return await f(); } catch (e) { errs.push(e.message); return null; } };
+    const found = new Map(), add = r => { if (r && (r.syncedLyrics || r.plainLyrics) && !r.instrumental) found.set(r.id, r); };
+    const bare = t.replace(/[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').trim() || t;
     try {
-      let r = await (await fetch('https://lrclib.net/api/search?' + q)).json();
-      if (!r.length) r = await (await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ q: (a + ' ' + t).trim() }))).json();
-      const dur = S.song ? S.song.buf.duration : 0;
-      r = r.filter(x => x.plainLyrics || x.syncedLyrics).sort((x, y) => (!!y.syncedLyrics - !!x.syncedLyrics) || (dur ? Math.abs(x.duration - dur) - Math.abs(y.duration - dur) : 0)).slice(0, 8);
-      if (!r.length) return noLyrics(a, t, 'Niets gevonden.');
-      $('lyrSt').textContent = r.length + ' resultaten. Getimede teksten lopen vanzelf mee.';
-      $('res').innerHTML = r.map(() => '<li><button><span><b></b><em class="tag"></em></span><small></small></button></li>').join('');
-      $('res').querySelectorAll('button').forEach((b, i) => {
-        const x = r[i], dd = dur ? Math.round(x.duration - dur) : 0;
-        b.querySelector('b').textContent = x.artistName + ' – ' + x.trackName;
-        const tg = b.querySelector('.tag'); if (x.syncedLyrics) tg.textContent = 'getimed'; else tg.remove();
-        b.querySelector('small').textContent = fmt(x.duration) + (dur && Math.abs(dd) > 2 ? ` (${dd > 0 ? '+' : ''}${dd} s)` : '');
-        b.onclick = () => { $('lyrText').value = x.syncedLyrics || x.plainLyrics; parseText(); saveLyr(); $('res').innerHTML = ''; $('lyrSt').textContent = 'Gekozen: ' + x.artistName + ' – ' + x.trackName + (x.syncedLyrics ? '.' : '. Niet getimed: tik mee tijdens oefenen.'); };
-      });
-      if (r[0].syncedLyrics && !$('lyrText').value.trim()) $('res').querySelector('button').click();
-    } catch (e) { noLyrics(a, t, 'Zoeken lukt niet (geen verbinding of geblokkeerd).'); }
+      const q = new URLSearchParams({ track_name: t }); if (a) q.set('artist_name', a);
+      const [one, list] = await Promise.all([
+        a ? tryIt(() => getJSON(LRC + '/get?' + new URLSearchParams({ track_name: t, artist_name: a }), say)) : null,
+        tryIt(() => getJSON(LRC + '/search?' + q, say))]);
+      add(one); (Array.isArray(list) ? list : []).forEach(add);
+      if (seq !== searchSeq) return;
+      if (found.size < 3) { const r = await tryIt(() => getJSON(LRC + '/search?' + new URLSearchParams({ q: (a + ' ' + bare).trim() }), say)); (Array.isArray(r) ? r : []).forEach(add); }
+      if (!found.size && a) { const r = await tryIt(() => getJSON(LRC + '/search?' + new URLSearchParams({ q: bare }), say)); (Array.isArray(r) ? r : []).forEach(add); }
+      if (!found.size && a) {
+        say('Niet in LRCLIB, ik probeer lyrics.ovh…');
+        const r = await tryIt(() => getJSON('https://api.lyrics.ovh/v1/' + encodeURIComponent(a) + '/' + encodeURIComponent(bare)));
+        if (r && r.lyrics) add({ id: 'ovh', artistName: a, trackName: bare, duration: 0, src: 'lyrics.ovh', plainLyrics: r.lyrics.replace(/\r/g, '').replace(/^Paroles de la chanson[^\n]*\n/, '').replace(/\n{3,}/g, '\n\n').trim() });
+      }
+    } finally { if (seq === searchSeq) $('bSearch').disabled = false; }
+    if (seq !== searchSeq) return;
+    const dur = S.song ? S.song.buf.duration : 0;
+    const r = [...found.values()].sort((x, y) => (!!y.syncedLyrics - !!x.syncedLyrics) || (dur ? Math.abs((x.duration || 0) - dur) - Math.abs((y.duration || 0) - dur) : 0)).slice(0, 8);
+    if (!r.length) {
+      const why = errs.includes('network') ? 'Kon de tekstdatabase niet bereiken. Blokkeert een adblocker, bedrijfs- of schoolnetwerk lrclib.net?'
+        : errs.includes('timeout') ? 'De tekstdatabase reageert niet (time-out). Probeer het zo nog eens.'
+        : errs.includes('busy') ? 'De tekstdatabase is overbelast. Probeer het over een minuut nog eens.'
+        : errs.length ? 'Zoeken mislukte (' + errs[0] + ').' : 'Niets gevonden voor "' + (a ? a + ' – ' : '') + t + '". Controleer de spelling of probeer zonder artiest.';
+      return noLyrics(a, t, why);
+    }
+    say(r.length + (r.length === 1 ? ' resultaat' : ' resultaten') + (r.some(x => x.syncedLyrics) ? '. Getimede teksten lopen vanzelf mee.' : '. Geen getimede versie: je tikt de regels één keer mee.'));
+    $('res').innerHTML = r.map(() => '<li><button><span><b></b><em class="tag"></em></span><small></small></button></li>').join('');
+    $('res').querySelectorAll('button').forEach((b, i) => {
+      const x = r[i], dd = dur && x.duration ? Math.round(x.duration - dur) : 0;
+      b.querySelector('b').textContent = x.artistName + ' – ' + x.trackName;
+      const tg = b.querySelector('.tag'); if (x.syncedLyrics) tg.textContent = 'getimed'; else if (x.src) tg.textContent = x.src; else tg.remove();
+      b.querySelector('small').textContent = x.duration ? fmt(x.duration) + (Math.abs(dd) > 2 ? ` (${dd > 0 ? '+' : ''}${dd} s)` : '') : '';
+      b.onclick = () => { $('lyrText').value = x.syncedLyrics || x.plainLyrics; parseText(); saveLyr(); $('res').innerHTML = ''; say('Gekozen: ' + x.artistName + ' – ' + x.trackName + (x.syncedLyrics ? '.' : '. Niet getimed: tik één keer mee tijdens oefenen, daarna loopt hij vanzelf.')); };
+    });
+    if ((r[0].syncedLyrics || r.length === 1) && !$('lyrText').value.trim()) $('res').querySelector('button').click();
   }
   function noLyrics(a, t, msg) {
     const st = $('lyrSt'); st.textContent = msg + ' Plak de tekst hieronder, bijvoorbeeld uit ';
