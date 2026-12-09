@@ -37,8 +37,24 @@
     mode: 'idle', view: 'nummer', t0: 0, from: 0, nodes: null, raf: 0, lastIdx: -2, tapIdx: -1, tapTimes: [], ab: 'fx',
     mic: null, rec: null, an: null, chunks: [], worklet: false, pitch: [], pc: 60, instLufs: -20, lineEls: [] };
   const ctx = () => { if (!S.ctx) S.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return S.ctx; };
+  /* iPhone/Safari: geluid ook met de stille-modusschakelaar, en na opnemen terug naar de luidspreker */
+  const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} };
+  /* audio ontgrendelen bij het eerste gebaar (vereist door Safari en Chrome) */
+  function unlock() {
+    const c = ctx(); session(S.mode === 'rec' || S.mode === 'count' ? 'play-and-record' : 'playback');
+    if (c.state !== 'running') c.resume().catch(() => {});
+    if (!S.unlocked) { try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, c.sampleRate); s.connect(c.destination); s.start(0); S.unlocked = true; } catch (e) {} }
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+  async function wake() {
+    unlock(); const c = ctx();
+    if (c.state !== 'running') { try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {} }
+    if (c.state !== 'running') { toast('De browser houdt het geluid tegen. Tik nog een keer op afspelen.'); return false; }
+    return true;
+  }
   const curPos = () => (S.mode === 'idle' || S.mode === 'count' || !S.ctx) ? S.from : Math.max(0, S.ctx.currentTime - S.t0 + S.from);
   const take = () => S.takes[S.sel];
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ctx && S.ctx.state !== 'running' && S.mode !== 'idle') S.ctx.resume().catch(() => {}); });
 
   if (!window.isSecureContext || !navigator.mediaDevices) { $('warn').hidden = false; $('warn').textContent = 'Opnemen werkt alleen via https:// of localhost. Oefenen en tekst zoeken werken wel.'; }
 
@@ -357,7 +373,7 @@
   }
   function startInst(at) { const c = ctx(), s = c.createBufferSource(); s.buffer = S.song.buf; s.connect(c.destination); S.t0 = c.currentTime + 0.12; s.start(S.t0, at); S.from = at; return s; }
   async function practice(at) {
-    await ctx().resume(); stopAll(); S.mode = 'practice'; S.tapIdx = -1; S.tapTimes = [];
+    if (!await wake()) return; stopAll(); session('playback'); S.mode = 'practice'; S.tapIdx = -1; S.tapTimes = [];
     if (!S.lyr.synced) at = 0; S.nodes = { src: startInst(at || 0) }; S.lastIdx = -2; ui(); loop();
   }
   const WORKLET = `class R extends AudioWorkletProcessor{constructor(){super();this.on=true;this.b=new Float32Array(4096);this.n=0;this.f=0;this.port.onmessage=e=>{if(e.data==='stop'){this.flush();this.on=false}}}
@@ -366,7 +382,7 @@ process(inp){const c=inp[0]&&inp[0][0];if(this.on&&c){if(!this.n)this.f=currentF
 registerProcessor('rec',R)`;
   async function record() {
     if (S.view !== 'zingen') location.hash = '#zingen';
-    const c = ctx(); await c.resume(); stopAll();
+    const c = ctx(); if (!await wake()) return; stopAll(); session('play-and-record');
     try { S.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); }
     catch (e) { toast('Geen toegang tot de microfoon. Sta het toe in je browser en probeer opnieuw.'); return; }
     if (!S.worklet) {
@@ -403,7 +419,7 @@ registerProcessor('rec',R)`;
     if (S.nodes) { for (const k of ['src', 'is', 'vs']) { try { S.nodes[k] && S.nodes[k].stop(); } catch (e) {} } }
     if (S.rec) { S.rec.port.postMessage('stop'); const r = S.rec; setTimeout(() => r.disconnect(), 100); }
     if (was === 'rec' && S.nodes && S.nodes.f0 != null) { const n = S.nodes, ch = S.chunks; n.endF = Math.round(S.ctx.currentTime * S.ctx.sampleRate); setTimeout(() => finishTake(n, ch), 150); }
-    if (S.mic) { S.mic.getTracks().forEach(t => t.stop()); S.mic = null; }
+    if (S.mic) { S.mic.getTracks().forEach(t => t.stop()); S.mic = null; session('playback'); }
     if (!S.lyr.synced && S.tapTimes.length && (was === 'practice' || was === 'rec')) {
       const L = S.lyr.lines, done = S.tapTimes.filter(x => x != null).length;
       if (done === L.length) { $('lyrText').value = L.map((l, i) => lrcT(S.tapTimes[i]) + ' ' + l.text).join('\n'); S.off = 0; $('off').value = 0; showOff(); parseText(); saveLyr(); toast('Je tikken zijn bewaard als timing. Vanaf nu loopt de tekst vanzelf mee.'); }
@@ -639,7 +655,7 @@ registerProcessor('rec',R)`;
     else { clearTimeout(S.rsT); S.rsT = setTimeout(restartIfPlaying, 250); }
   }
   async function preview(at) {
-    const t = take(); if (!t || !S.song) return; await ctx().resume(); stopAll();
+    const t = take(); if (!t || !S.song) return; if (!await wake()) return; stopAll(); session('playback');
     if (S.ab === 'fx' && !t.proc) await ensureProc(t);
     S.mode = 'preview'; S.t0 = S.ctx.currentTime + 0.08; S.from = Math.max(0, Math.min(at || 0, S.song.buf.duration - 0.5));
     S.nodes = build(S.ctx, t, { when: S.t0, at: S.from, live: true, raw: S.ab === 'raw' });

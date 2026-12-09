@@ -38,7 +38,8 @@
     for (let t = tMin; t <= tMax; t++) if (d[t] < thr) { while (t + 1 <= tMax && d[t + 1] < d[t]) t++; tau = t; break; }
     if (tau < 2) return 0;
     const a = d[tau - 1], b = d[tau], c = tau + 1 <= tMax ? d[tau + 1] : b, den = a + c - 2 * b;
-    return sr / (den ? tau + (a - c) / (2 * den) : tau);
+    const tt = den ? tau + (a - c) / (2 * den) : tau;
+    return sr / (Math.abs(tt - tau) < 1 ? tt : tau); /* interpolatie mag niet ontsporen */
   };
 
   /* toonhoogtespoor van een hele opname (async, met voortgang) */
