@@ -2,447 +2,146 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120b13">
 <title>Zingstudio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>
-/* VOICE everyday, playful but a working tool
-   IDEA a karaoke bar screen: dark lyric monitor, lines fill in spotlight yellow
-   PICTURE the stage monitor itself, large, with live lyrics, countdown and progress
-   COLOUR warm paper / deep wine, raspberry accent, spotlight yellow for the sung word
-   TYPE Rubik 800 display + Rubik text
-   LAYOUT laptop: stage left 60%, setup cards right; phone: title, stage, controls, setup */
-:root{color-scheme:light dark;--bg:light-dark(#fbf3ee,#160c10);--ink:light-dark(#22121a,#f6e9ee);--mut:light-dark(#6d5560,#b89aa6);--card:light-dark(#ffffff,#23131a);--line:light-dark(#ead8d6,#3a2129);--acc:light-dark(#d41f5b,#ff4d86);--sun:#ffd23f;--stage:#1b0a11}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-[hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
-h2{font-size:20px;margin:0 0 10px;font-weight:700}
-.top{display:flex;flex-wrap:wrap;align-items:end;gap:6px 20px;padding:24px max(4vw,16px) 14px}
-.top p{margin:0;color:var(--mut)}
-.warn{flex-basis:100%;background:var(--acc);color:#fff;padding:10px 14px;border-radius:10px}
-.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:0 max(4vw,16px) 20px;max-width:1300px}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.stage{position:relative;background:radial-gradient(120% 80% at 50% -10%,#5a1630 0%,var(--stage) 60%);color:#fff;border-radius:18px;min-height:clamp(320px,52vh,520px);display:flex;flex-direction:column;overflow:hidden;user-select:none;cursor:default}
-.meta{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;color:#d9b9c6;font-size:14px}
-.meta b{color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
-.lyr{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:10px clamp(16px,4vw,44px) 24px;text-align:center}
-.l{font-weight:700;line-height:1.2;transition:opacity .2s}
-.prev{font-size:clamp(16px,2.2vw,20px);opacity:.35}
-.cur{font-size:clamp(26px,4.4vw,44px);font-weight:800;--p:0%;background:linear-gradient(90deg,var(--sun) var(--p),#fff var(--p));-webkit-background-clip:text;background-clip:text;color:transparent}
-.plain .cur{background:none;color:var(--sun)}
-.nxt{font-size:clamp(18px,2.6vw,24px);opacity:.75}
-.nxt2{font-size:clamp(16px,2.2vw,20px);opacity:.45}
-.dots{height:14px;display:flex;justify-content:center;gap:10px}
-.dots i{width:12px;height:12px;border-radius:50%;background:var(--sun)}
-.count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:var(--sun);background:rgba(27,10,17,.7)}
-.prog{height:10px;background:rgba(255,255,255,.12);cursor:pointer}
-.prog i{display:block;height:100%;width:0;background:var(--acc)}
-.empty{color:#d9b9c6;font-size:18px;max-width:30em;margin:auto}
-.transport{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
-button{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button:hover:not(:disabled){border-color:var(--acc)}
-button:focus-visible,input:focus-visible,textarea:focus-visible,.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.rec{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
-#bRec::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;margin-right:8px;vertical-align:1px}
-#bRec.on::before{animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.2}}
-@media(prefers-reduced-motion:reduce){#bRec.on::before{animation:none}.l{transition:none}}
-.meter{flex:1 1 120px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
-.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3bb273 70%,var(--sun) 85%,#e0302f)}
-.hint{color:var(--mut);font-size:14px;margin:10px 0 0}
-.side{display:grid;gap:18px;align-content:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;color:var(--mut)}
-.drop.over{border-color:var(--acc);color:var(--ink)}
-.drop strong{color:var(--ink);display:block;overflow-wrap:anywhere}
-.drop input{position:absolute;opacity:0;width:1px;height:1px}
-canvas{display:block;width:100%;height:56px;margin-top:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-.row>label{flex:1 1 140px}
-label{font-size:14px;color:var(--mut)}
-input[type=text],textarea{display:block;width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:4px}
-textarea{min-height:150px;font-size:14px;line-height:1.45;resize:vertical}
-.res{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:220px;overflow:auto}
-.res button{width:100%;text-align:left;border-radius:10px;display:flex;justify-content:space-between;gap:10px}
-.res small{color:var(--mut);white-space:nowrap}
-.st{font-size:14px;color:var(--mut);margin:8px 0}
-.st a{color:var(--acc)}
-.off{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-.off output{font-variant-numeric:tabular-nums;width:5.5em;white-space:nowrap}
-input[type=range]{flex:1 1 80px;accent-color:var(--acc);height:28px}
-.takes{padding:6px max(4vw,16px) 40px;max-width:1300px}
-.tk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px}
-@media(max-width:860px){.tk{grid-template-columns:minmax(0,1fr)}}
-.tl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.tl li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
-.tl li.sel{border-color:var(--acc)}
-.tl li span{flex:1}
-.tl small{color:var(--mut);font-variant-numeric:tabular-nums}
-.mix{display:grid;gap:4px}
-.mix .off{margin-top:0}
-.mix label{width:6.5em;flex:none}
-@media(max-width:600px){.mix label{width:5.5em}.off output{width:4.2em}}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff4f7b'/%3E%3Crect x='12' y='6' width='8' height='14' rx='4' fill='white'/%3E%3Cpath d='M9 15a7 7 0 0 0 14 0M16 22v4' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
-<header class="top">
-  <h1>Zingstudio</h1>
-  <p>Je eigen instrumental, de tekst erbij, en zelf zingen.</p>
-  <div id="warn" class="warn" hidden></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3" stroke="currentColor" stroke-width="2" fill="none"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="#nummer" aria-label="Zingstudio"><span class="logo"><svg><use href="#i-mic"/></svg></span>Zingstudio</a>
+  <nav class="tabs" aria-label="Onderdelen">
+    <a href="#nummer" data-v="nummer">Nummer</a>
+    <a href="#zingen" data-v="zingen">Zingen</a>
+    <a href="#studio" data-v="studio">Studio</a>
+  </nav>
+  <span class="chip" id="keyChip" hidden></span>
 </header>
 
-<main class="wrap">
-  <section>
-    <div id="stage" class="stage" tabindex="0" aria-label="Tekstscherm">
-      <div class="meta"><b id="songName">Nog geen nummer geladen</b><span id="clock">0:00 / 0:00</span></div>
-      <div class="lyr" id="lyr">
-        <div class="l prev" id="lPrev"></div>
-        <div class="dots" id="dots"></div>
-        <div class="l cur" id="lCur"></div>
-        <div class="l nxt" id="lNxt"></div>
-        <div class="l nxt2" id="lNxt2"></div>
+<div id="warn" class="warn" hidden></div>
+
+<main>
+  <!-- NUMMER -->
+  <section class="view" id="v-nummer">
+    <div class="cols">
+      <div class="stack">
+        <div class="panel">
+          <h2>Instrumental</h2>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept="audio/*,.mp3">
+            <span class="dropIn" id="dropEmpty"><svg class="big"><use href="#i-up"/></svg><b>Kies of sleep je instrumental</b><small>mp3, wav of m4a, van je eigen apparaat</small></span>
+            <span class="song" id="dropSong" hidden>
+              <span class="cover" id="coverBig"></span>
+              <span class="songTxt"><b id="sTitle"></b><span id="sArtist"></span><small id="sInfo"></small></span>
+            </span>
+          </label>
+          <canvas id="wave" class="wave" aria-hidden="true"></canvas>
+          <div class="keyRow" id="keyRow" hidden>
+            <label for="keySel">Toonsoort</label>
+            <select id="keySel"></select>
+            <small id="keyInfo"></small>
+          </div>
+        </div>
+        <div class="panel" id="recentPanel" hidden>
+          <h2>Eerder gezongen</h2>
+          <ul class="recent" id="recent"></ul>
+          <small class="muted" id="storeInfo"></small>
+        </div>
       </div>
-      <div class="count" id="count" hidden></div>
-      <div class="prog" id="prog" title="Klik om te springen (alleen bij oefenen)"><i id="progFill"></i></div>
+      <div class="panel">
+        <h2>Songtekst</h2>
+        <div class="search">
+          <input type="text" id="artist" placeholder="Artiest" autocomplete="off" aria-label="Artiest">
+          <input type="text" id="title" placeholder="Titel" autocomplete="off" aria-label="Titel">
+          <button class="btn" id="bSearch"><svg><use href="#i-search"/></svg>Zoek</button>
+        </div>
+        <p class="muted" id="lyrSt">Zoekt in LRCLIB, een open database met getimede songteksten.</p>
+        <ul class="res" id="res"></ul>
+        <textarea id="lyrText" spellcheck="false" placeholder="Of plak hier de tekst, met of zonder [mm:ss.xx] tijden"></textarea>
+        <div class="slider"><label for="off">Tekst-timing</label><input type="range" id="off" min="-20" max="20" step="0.1" value="0"><output id="offOut">0,0 s</output></div>
+        <p class="muted small">Begint je instrumental eerder of later dan het origineel? Schuif tot de tekst gelijk loopt.</p>
+        <a class="btn primary go" href="#zingen">Naar zingen<svg><use href="#i-arrow"/></svg></a>
+      </div>
     </div>
-    <div class="transport">
-      <button id="bPractice" disabled>Oefenen</button>
-      <button id="bRec" class="rec" disabled>Opnemen</button>
-      <button id="bStop" disabled>Stop</button>
-      <button id="bTap" hidden>Volgende regel</button>
-      <div class="meter" title="Microfoonniveau"><i id="meter"></i></div>
-    </div>
-    <p class="hint" id="hint">Zet een koptelefoon op, anders neemt je microfoon de muziek mee op.</p>
   </section>
 
-  <aside class="side">
-    <div class="card">
-      <h2>Instrumental</h2>
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept="audio/*,.mp3">
-        <strong id="fileName">Kies of sleep een mp3</strong>
-        <span id="fileInfo">mp3, wav of m4a van je eigen apparaat</span>
-      </label>
-      <canvas id="wave" aria-hidden="true"></canvas>
-    </div>
-    <div class="card">
-      <h2>Songtekst</h2>
-      <div class="row">
-        <label>Artiest<input type="text" id="artist" autocomplete="off"></label>
-        <label>Titel<input type="text" id="title" autocomplete="off"></label>
-        <button id="bSearch">Zoek tekst</button>
+  <!-- ZINGEN -->
+  <section class="view" id="v-zingen">
+    <div class="stage" id="stage" tabindex="0" aria-label="Tekstscherm">
+      <div class="backdrop" id="backdrop"></div>
+      <div class="intro" id="intro">
+        <span class="cover" id="coverStage"></span>
+        <b id="iTitle">Nog geen nummer</b><span id="iArtist">Laad een instrumental bij Nummer</span>
+        <small id="iWhen"></small>
       </div>
-      <p class="st" id="lyrSt">Zoekt in LRCLIB, een open database met (vaak getimede) songteksten.</p>
-      <ul class="res" id="res"></ul>
-      <label>Tekst (bewerkbaar, met of zonder [mm:ss.xx] tijden)<textarea id="lyrText" spellcheck="false"></textarea></label>
-      <div class="off"><label for="off">Tekst-timing</label><input type="range" id="off" min="-20" max="20" step="0.1" value="0"><output id="offOut">0,0 s</output></div>
-      <p class="st">Begint de instrumental eerder of later dan het origineel? Schuif tot de tekst gelijk loopt.</p>
+      <div class="lines" id="lines"></div>
+      <div class="dots" id="dots"></div>
+      <canvas class="ribbon" id="ribbon" hidden></canvas>
+      <div class="count" id="count" hidden></div>
+      <div class="hint" id="hint"><svg><use href="#i-phones"/></svg>Koptelefoon met draad op, dan blijft de muziek uit je opname</div>
     </div>
-  </aside>
+  </section>
+
+  <!-- STUDIO -->
+  <section class="view" id="v-studio">
+    <div class="empty" id="studioEmpty">
+      <b>Nog geen opnames</b>
+      <span>Neem bij Zingen een take op; hier maak je hem af.</span>
+      <a class="btn primary" href="#zingen">Naar zingen<svg><use href="#i-arrow"/></svg></a>
+    </div>
+    <div id="studio" hidden>
+      <div class="takesRow">
+        <div class="takes" id="takes" role="listbox" aria-label="Takes"></div>
+        <button class="btn ghost" id="bDel"><svg><use href="#i-trash"/></svg>Verwijder take</button>
+      </div>
+      <div class="timeline">
+        <canvas id="tl" aria-label="Tijdlijn, klik om te springen"></canvas>
+        <div class="proc" id="proc" hidden><i id="procBar"></i><span id="procTxt"></span></div>
+      </div>
+      <div class="presetRow">
+        <div class="presets" id="presets"></div>
+        <div class="seg" role="group" aria-label="Vergelijken">
+          <button id="abFx" class="on">Bewerkt</button><button id="abRaw">Origineel</button>
+        </div>
+      </div>
+      <div class="modules" id="modules"></div>
+    </div>
+  </section>
 </main>
 
-<section class="takes">
-  <h2>Opnames</h2>
-  <div class="tk">
-    <div>
-      <ul class="tl" id="takes"></ul>
-      <p class="st" id="noTakes">Nog geen opnames. Elke opname wordt hier een take; kies de beste en mix die.</p>
+<footer class="transport" id="transport">
+  <div class="prog" id="prog"><i id="progFill"></i></div>
+  <div class="tInner">
+    <div class="now"><span class="cover sm" id="coverSm"></span><span class="nowTxt"><b id="nTitle">Zingstudio</b><span id="nSub">Geen nummer geladen</span></span></div>
+    <div class="ctl" id="ctl">
+      <button class="round" id="bPlay" aria-label="Afspelen" disabled><svg><use href="#i-play"/></svg></button>
+      <button class="recBtn" id="bRec" aria-label="Opnemen" disabled><svg><use href="#i-mic"/></svg><span>Opnemen</span></button>
+      <button class="round" id="bStop" aria-label="Stop" disabled><svg><use href="#i-stop"/></svg></button>
+      <button class="btn" id="bTap" hidden>Volgende regel</button>
     </div>
-    <div class="card mix" id="mix">
-      <div class="off"><label for="mVoc">Stem</label><input type="range" id="mVoc" min="0" max="2" step="0.01" value="1"><output id="oVoc"></output></div>
-      <div class="off"><label for="mInst">Muziek</label><input type="range" id="mInst" min="0" max="1.5" step="0.01" value="0.8"><output id="oInst"></output></div>
-      <div class="off"><label for="mRev">Galm</label><input type="range" id="mRev" min="0" max="1" step="0.01" value="0.25"><output id="oRev"></output></div>
-      <div class="off"><label for="mShift">Stem-timing</label><input type="range" id="mShift" min="-400" max="400" step="5" value="0"><output id="oShift"></output></div>
-      <p class="st" id="latInfo">Loopt je stem achter op de muziek? Schuif Stem-timing naar links.</p>
-      <div class="transport">
-        <button id="bPreview" disabled>Beluister mix</button>
-        <button id="bExport" class="rec" disabled>Download WAV</button>
-      </div>
-      <p class="st" id="expSt"></p>
-    </div>
+    <div class="clock" id="clock">0:00 / 0:00</div>
   </div>
-</section>
+</footer>
 
-<script>
-{
-const $=id=>document.getElementById(id);
-const WORKLET=`class R extends AudioWorkletProcessor{constructor(){super();this.on=true;this.b=new Float32Array(4096);this.n=0;this.f=0;this.port.onmessage=e=>{if(e.data==='stop'){this.flush();this.on=false}}}
-flush(){if(this.n){this.port.postMessage({f:this.f,d:this.b.slice(0,this.n)});this.n=0}}
-process(inp){const c=inp[0]&&inp[0][0];if(this.on&&c){if(!this.n)this.f=currentFrame;this.b.set(c,this.n);this.n+=c.length;if(this.n>=4096-128)this.flush()}return this.on}}
-registerProcessor('rec',R)`;
+<div class="toast" id="toast" role="status" hidden></div>
 
-let ctx=null,inst=null,fileKey='',lyr={synced:false,lines:[]},off=0;
-let mode='idle',t0=0,from=0,nodes=null,raf=0,lastIdx=-2,tapIdx=-1,tapTimes=[];
-let mic=null,rec=null,an=null,chunks=[],workletReady=false;
-let takes=[],sel=-1,takeN=0;
-
-const fmt=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
-const lrcT=s=>{const m=Math.floor(s/60),r=(s-m*60).toFixed(2).padStart(5,'0');return `[${String(m).padStart(2,'0')}:${r}]`};
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-
-if(!window.isSecureContext||!navigator.mediaDevices){$('warn').hidden=false;$('warn').textContent='Opnemen werkt alleen als deze pagina via https:// of localhost geopend is. Oefenen en tekst zoeken werken wel.'}
-
-function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}return ctx}
-
-/* ---------- instrumental laden ---------- */
-function id3(buf){
-  const u=new Uint8Array(buf);if(u[0]!==73||u[1]!==68||u[2]!==51)return {};
-  const v=u[3],ss=i=>(u[i]<<21)|(u[i+1]<<14)|(u[i+2]<<7)|u[i+3];
-  const end=Math.min(10+ss(6),u.length);let p=10,out={};
-  if(v<3)return {};
-  if(u[5]&0x40)p+=v===4?ss(10):((u[10]<<24)|(u[11]<<16)|(u[12]<<8)|u[13])+4;
-  while(p+10<end){
-    const fid=String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);if(!/^[A-Z0-9]{4}$/.test(fid))break;
-    const sz=v===4?ss(p+4):((u[p+4]<<24)|(u[p+5]<<16)|(u[p+6]<<8)|u[p+7]);
-    if(fid==='TIT2'||fid==='TPE1'){
-      const enc=u[p+10],b=u.subarray(p+11,p+10+sz);
-      const d=enc===0?new TextDecoder('latin1'):enc===3?new TextDecoder('utf-8'):enc===2?new TextDecoder('utf-16be'):new TextDecoder('utf-16');
-      out[fid]=d.decode(b).replace(/\0/g,'').trim();
-    }
-    p+=10+sz;
-  }
-  return {title:out.TIT2,artist:out.TPE1};
-}
-const clean=s=>(s||'').replace(/[\(\[][^\)\]]*(instrumental|karaoke|backing|minus|lyrics?|version|official)[^\)\]]*[\)\]]/ig,'').replace(/\b(instrumental|karaoke( version)?|backing track)\b/ig,'').replace(/\s+/g,' ').replace(/[-–\s]+$/,'').trim();
-
-async function loadFile(f){
-  if(!f)return;stopAll();
-  $('fileName').textContent=f.name;$('fileInfo').textContent='Bezig met laden…';
-  try{
-    const ab=await f.arrayBuffer();const tags=id3(ab);
-    inst=await ensureCtx().decodeAudioData(ab.slice(0));
-    fileKey='zing:'+f.name+':'+Math.round(inst.duration);
-    let artist=tags.artist,title=tags.title;
-    if(!title){const base=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');const m=base.split(/\s+[-–]\s+/);if(m.length>1){artist=artist||m[0];title=m.slice(1).join(' - ')}else title=base}
-    $('artist').value=clean(artist);$('title').value=clean(title);
-    $('songName').textContent=[clean(artist),clean(title)].filter(Boolean).join(' – ')||f.name;
-    $('fileInfo').textContent=fmt(inst.duration)+' · '+(inst.sampleRate/1000)+' kHz · klik om te wisselen';
-    drawWave();
-    const saved=store.get(fileKey);
-    if(saved){$('lyrText').value=saved.text||'';off=saved.off||0;$('off').value=off;showOff();parseText();$('lyrSt').textContent='Tekst en timing van de vorige keer teruggezet.'}
-    else if($('title').value)search();
-    $('bPractice').disabled=false;$('bRec').disabled=!navigator.mediaDevices;
-    render(0);
-  }catch(e){$('fileInfo').textContent='Kon dit bestand niet afspelen. Probeer een mp3 of wav.';inst=null}
-}
-$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
-const drop=$('drop');
-['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
-['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-
-const wave=$('wave');
-function drawWave(){
-  const W=wave.clientWidth,H=wave.clientHeight,dpr=window.devicePixelRatio||1;wave.width=W*dpr;wave.height=H*dpr;
-  const g=wave.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);if(!inst)return;
-  const d=inst.getChannelData(0),step=Math.max(1,Math.floor(d.length/(W/3)));
-  g.fillStyle=getComputedStyle($('bRec')).backgroundColor||'#d41f5b';
-  for(let x=0,i=0;x<W;x+=3,i+=step){let m=0;for(let k=i;k<i+step&&k<d.length;k+=8)m=Math.max(m,Math.abs(d[k]));const h=Math.max(1,m*H);g.fillRect(x,(H-h)/2,2,h)}
-}
-const waveRO=new ResizeObserver(drawWave);waveRO.observe(wave);
-
-/* ---------- songtekst ---------- */
-async function search(){
-  const a=$('artist').value.trim(),t=$('title').value.trim();if(!t){$('lyrSt').textContent='Vul minstens een titel in.';return}
-  $('lyrSt').textContent='Zoeken…';$('res').innerHTML='';
-  const q=new URLSearchParams({track_name:t});if(a)q.set('artist_name',a);
-  try{
-    let r=await (await fetch('https://lrclib.net/api/search?'+q)).json();
-    if(!r.length)r=await (await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q:(a+' '+t).trim()}))).json();
-    r=r.filter(x=>x.plainLyrics||x.syncedLyrics).sort((x,y)=>(!!y.syncedLyrics-!!x.syncedLyrics)||(inst?Math.abs(x.duration-inst.duration)-Math.abs(y.duration-inst.duration):0)).slice(0,8);
-    if(!r.length){noLyrics(a,t,'Niets gevonden.');return}
-    $('lyrSt').textContent=r.length+' resultaten. Getimede teksten lopen vanzelf mee.';
-    $('res').innerHTML=r.map((x,i)=>`<li><button data-i="${i}"><span></span><small></small></button></li>`).join('');
-    $('res').querySelectorAll('button').forEach((b,i)=>{const x=r[i];
-      b.firstChild.textContent=x.artistName+' – '+x.trackName;
-      const dd=inst?Math.round(x.duration-inst.duration):0;
-      b.lastChild.textContent=fmt(x.duration)+(inst&&Math.abs(dd)>2?` (${dd>0?'+':''}${dd}s)`:'')+' · '+(x.syncedLyrics?'getimed':'alleen tekst');
-      b.onclick=()=>{$('lyrText').value=x.syncedLyrics||x.plainLyrics;parseText();save();$('res').innerHTML='';$('lyrSt').textContent='Gekozen: '+x.artistName+' – '+x.trackName+(x.syncedLyrics?' (getimed)':' (niet getimed: tik mee tijdens oefenen)')}});
-    if(r[0].syncedLyrics&&!$('lyrText').value.trim())$('res').querySelector('button').click();
-  }catch(e){noLyrics(a,t,'Zoeken lukt niet (geen verbinding of geblokkeerd).')}
-}
-function noLyrics(a,t,msg){
-  const st=$('lyrSt');st.textContent=msg+' Plak de tekst hieronder, bijvoorbeeld van ';
-  const l=document.createElement('a');l.href='https://www.google.com/search?q='+encodeURIComponent(a+' '+t+' lyrics');l.target='_blank';l.rel='noopener';l.textContent='een zoekopdracht';st.append(l,'.');
-}
-$('bSearch').onclick=search;
-[$('artist'),$('title')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')search()}));
-
-function parseText(){
-  const txt=$('lyrText').value,re=/\[(\d+):(\d+(?:[.:]\d+)?)\]/g,out=[];let any=false;
-  for(const raw of txt.split(/\r?\n/)){
-    const tags=[...raw.matchAll(re)],text=raw.replace(/\[[^\]]*\]/g,'').trim();
-    if(tags.length){any=true;for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),text})}
-    else if(text&&!/^\[/.test(raw.trim()))out.push({t:null,text});
-  }
-  lyr=any?{synced:true,lines:out.filter(l=>l.t!==null).sort((a,b)=>a.t-b.t)}:{synced:false,lines:out};
-  $('stage').classList.toggle('plain',!lyr.synced);lastIdx=-2;render(curPos());
-}
-let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>fileKey&&store.set(fileKey,{text:$('lyrText').value,off}),400)};
-$('lyrText').addEventListener('input',()=>{parseText();save()});
-const showOff=()=>$('offOut').textContent=(off>0?'+':'')+off.toFixed(1).replace('.',',')+' s';
-$('off').addEventListener('input',e=>{off=+e.target.value;showOff();lastIdx=-2;render(curPos());save()});showOff();
-
-/* ---------- scherm ---------- */
-const curPos=()=>mode==='idle'||mode==='count'||!ctx?from:Math.max(0,ctx.currentTime-t0+from);
-function setLines(i){
-  const L=lyr.lines,tx=k=>L[k]?L[k].text||'♪':'';
-  $('lPrev').textContent=tx(i-1);$('lCur').textContent=i>=0?tx(i):'';$('lNxt').textContent=tx(i+1);$('lNxt2').textContent=tx(i+2);
-}
-function render(pos){
-  const dur=inst?inst.duration:0;
-  $('clock').textContent=fmt(pos)+' / '+fmt(dur);$('progFill').style.width=(dur?pos/dur*100:0)+'%';
-  const L=lyr.lines,cur=$('lCur');let dots=0;
-  if(!L.length){if(lastIdx!==-3){lastIdx=-3;setLines(-9);$('lCur').textContent='';$('lNxt').textContent=inst?'Zoek of plak een songtekst om mee te zingen':'Laad een instrumental om te beginnen';}$('dots').innerHTML='';return}
-  let i=-1;
-  if(lyr.synced){
-    const t=pos-off;for(let k=0;k<L.length&&L[k].t<=t;k++)i=k;
-    if(i!==lastIdx){lastIdx=i;setLines(i)}
-    let p=0;if(i>=0){const nt=L[i+1]?L[i+1].t:L[i].t+5,d=Math.min(nt-L[i].t,Math.max(2,L[i].text.length*.11));p=Math.min(1,(t-L[i].t)/d)}
-    cur.style.setProperty('--p',(p*100).toFixed(1)+'%');
-    const nx=L[i+1];if(nx&&(i<0||p>=1)){const r=nx.t-t;if(r<=3.2)dots=Math.ceil(r)}
-  }else{
-    i=tapIdx;if(i!==lastIdx){lastIdx=i;setLines(i);if(i<0)$('lCur').textContent='Tik bij elke nieuwe regel'}
-  }
-  $('dots').innerHTML='<i></i>'.repeat(Math.max(0,Math.min(3,dots)));
-}
-function loop(){render(curPos());if(an){const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let s=0;for(const x of b)s+=x*x;$('meter').style.width=Math.min(100,Math.sqrt(s/b.length)*400)+'%'}
-  if(mode!=='idle'&&inst&&curPos()>=inst.duration+.2){stopAll();return}raf=requestAnimationFrame(loop)}
-
-function tap(){
-  if(lyr.synced||mode==='idle'||mode==='count'||mode==='preview'||!lyr.lines.length)return;
-  if(tapIdx<lyr.lines.length-1){tapIdx++;tapTimes[tapIdx]=curPos();render(curPos())}
-}
-$('bTap').onclick=tap;$('stage').addEventListener('pointerdown',tap);
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&mode!=='idle'&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();tap()}});
-
-/* ---------- afspelen / opnemen ---------- */
-function ui(){
-  const busy=mode!=='idle';
-  $('bPractice').disabled=busy||!inst;$('bRec').disabled=busy||!inst||!navigator.mediaDevices;$('bStop').disabled=!busy;
-  $('bRec').classList.toggle('on',mode==='rec');$('bRec').textContent=mode==='rec'?'Neemt op':'Opnemen';
-  $('bTap').hidden=!(busy&&mode!=='preview'&&!lyr.synced&&lyr.lines.length);
-  $('bPreview').disabled=busy||sel<0;$('bExport').disabled=busy||sel<0;
-  $('file').disabled=busy;
-}
-function startInst(at){
-  const c=ensureCtx(),s=c.createBufferSource(),g=c.createGain();s.buffer=inst;s.connect(g).connect(c.destination);
-  t0=c.currentTime+.12;s.start(t0,at);from=at;return s;
-}
-async function practice(at=0){
-  await ensureCtx().resume();stopAll();mode='practice';tapIdx=-1;tapTimes=[];
-  if(!lyr.synced&&at>0)at=0;nodes={src:startInst(at)};lastIdx=-2;ui();loop();
-}
-$('bPractice').onclick=()=>practice(0);
-$('prog').addEventListener('click',e=>{if(mode!=='practice'||!inst||!lyr.synced)return;const r=$('prog').getBoundingClientRect();practice((e.clientX-r.left)/r.width*inst.duration)});
-
-async function record(){
-  const c=ensureCtx();await c.resume();stopAll();
-  try{
-    mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
-  }catch(e){$('hint').textContent='Geen toegang tot de microfoon. Sta het toe in je browser en probeer opnieuw.';return}
-  if(!workletReady){
-    if(!c.audioWorklet){$('hint').textContent='Deze browser kan niet opnemen. Gebruik een recente Chrome, Edge, Firefox of Safari.';mic.getTracks().forEach(t=>t.stop());return}
-    await c.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})));workletReady=true;
-  }
-  const src=c.createMediaStreamSource(mic);rec=new AudioWorkletNode(c,'rec');const mute=c.createGain();mute.gain.value=0;
-  an=c.createAnalyser();an.fftSize=1024;src.connect(an);src.connect(rec);rec.connect(mute).connect(c.destination);
-  chunks=[];rec.port.onmessage=e=>chunks.push(e.data);
-  mode='count';ui();loop();lastIdx=-2;tapIdx=-1;tapTimes=[];
-  for(const n of [3,2,1]){$('count').hidden=false;$('count').textContent=n;await new Promise(r=>setTimeout(r,800));if(mode!=='count'){$('count').hidden=true;return}}
-  $('count').hidden=true;mode='rec';nodes={src:startInst(0),src2:src};
-  const tr=mic.getAudioTracks()[0].getSettings();
-  nodes.lat=((c.outputLatency||0)+(c.baseLatency||0)+(tr.latency||0.01))*1000;nodes.f0=Math.round(t0*c.sampleRate);ui();
-}
-$('bRec').onclick=record;
-
-function finishTake(n){
-  const sr=ctx.sampleRate,f0=n.f0,endF=n.endF;
-  const len=Math.max(0,Math.min(endF-f0,Math.round(inst.duration*sr)));
-  if(len<sr){$('hint').textContent='Opname te kort, niet bewaard.';return}
-  const buf=ctx.createBuffer(1,len,sr),d=buf.getChannelData(0);
-  for(const c of chunks){const o=c.f-f0;for(let k=0;k<c.d.length;k++){const j=o+k;if(j>=0&&j<len)d[j]=c.d[k]}}
-  let pk=0;for(let k=0;k<len;k+=16)pk=Math.max(pk,Math.abs(d[k]));
-  takeN++;const now=new Date();
-  takes.unshift({id:takeN,buf,lat:Math.round(n.lat),time:now.toTimeString().slice(0,5),quiet:pk<0.02,m:{voc:1,inst:.8,rev:.25,shift:0}});
-  sel=0;renderTakes();
-  $('hint').textContent=pk<0.02?'Take bewaard, maar hij is erg stil. Staat de juiste microfoon aan?':'Take '+takeN+' bewaard. Beluister hem hieronder.';
-}
-function stopAll(){
-  const was=mode;cancelAnimationFrame(raf);
-  if(nodes){try{nodes.src&&nodes.src.stop()}catch(e){}try{nodes.voc&&nodes.voc.stop()}catch(e){}}
-  if(rec){rec.port.postMessage('stop');const r=rec;setTimeout(()=>r.disconnect(),100)}
-  if(was==='rec'&&nodes&&nodes.f0!=null){const n=nodes;n.endF=Math.round(ctx.currentTime*ctx.sampleRate);setTimeout(()=>finishTake(n),150)}
-  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}
-  if(!lyr.synced&&tapTimes.length&&was!=='preview'){
-    const L=lyr.lines;
-    if(tapTimes.filter(x=>x!=null).length===L.length){$('lyrText').value=L.map((l,i)=>lrcT(tapTimes[i])+' '+l.text).join('\n');off=0;$('off').value=0;showOff();parseText();save();$('lyrSt').textContent='Je tikken zijn opgeslagen als timing. Vanaf nu loopt de tekst vanzelf mee.'}
-    else $('lyrSt').textContent='Timing niet bewaard: '+tapTimes.filter(x=>x!=null).length+' van '+L.length+' regels getikt. Tik het hele nummer door om de timing op te slaan.';
-  }
-  rec=null;an=null;$('meter').style.width='0';$('count').hidden=true;
-  if(was!=='idle')from=0;mode='idle';nodes=null;tapIdx=-1;tapTimes=[];lastIdx=-2;render(0);ui();
-}
-$('bStop').onclick=stopAll;
-
-/* ---------- takes & mix ---------- */
-function renderTakes(){
-  $('noTakes').hidden=takes.length>0;
-  $('takes').innerHTML=takes.map((t,i)=>`<li class="${i===sel?'sel':''}"><span>Take ${t.id} <small>${fmt(t.buf.duration)} · ${t.time}${t.quiet?' · erg stil':''}</small></span><button data-a="sel" data-i="${i}">${i===sel?'Gekozen':'Kies'}</button><button data-a="del" data-i="${i}">Verwijder</button></li>`).join('');
-  syncMix();ui();
-}
-$('takes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||mode!=='idle')return;const i=+b.dataset.i;
-  if(b.dataset.a==='sel')sel=i;else{takes.splice(i,1);if(sel>=takes.length)sel=takes.length-1;else if(sel>i)sel--}renderTakes()});
-const MX=[['mVoc','voc',v=>Math.round(v*100)+'%'],['mInst','inst',v=>Math.round(v*100)+'%'],['mRev','rev',v=>Math.round(v*100)+'%'],['mShift','shift',v=>(v>0?'+':'')+v+' ms']];
-function syncMix(){const t=takes[sel];for(const [id,k,f] of MX){if(t)$(id).value=t.m[k];$('o'+id.slice(1)).textContent=f(+$(id).value)}
-  $('latInfo').textContent=t?`Automatische correctie voor vertraging: ${t.lat} ms. Loopt je stem nog achter? Schuif Stem-timing naar links.`:'Loopt je stem achter op de muziek? Schuif Stem-timing naar links.'}
-for(const [id,k,f] of MX)$(id).addEventListener('input',e=>{const t=takes[sel],v=+e.target.value;$('o'+id.slice(1)).textContent=f(v);if(!t)return;t.m[k]=v;
-  if(mode==='preview'&&nodes){if(k==='voc')nodes.vg.gain.value=v;if(k==='inst')nodes.ig.gain.value=v;if(k==='rev')nodes.wet.gain.value=v*.7;if(k==='shift')$('expSt').textContent='Timing wordt toegepast bij opnieuw afspelen.'}});
-syncMix();
-
-function impulse(c){const n=Math.round(c.sampleRate*2.2),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}return b}
-function graph(c,t,when,at,len){
-  const m=t.m,s=c.createBufferSource(),ig=c.createGain();s.buffer=inst;ig.gain.value=m.inst;s.connect(ig).connect(c.destination);
-  const v=c.createBufferSource();v.buffer=t.buf;
-  const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;
-  const cp=c.createDynamicsCompressor();cp.threshold.value=-24;cp.ratio.value=3;cp.knee.value=12;cp.attack.value=.005;cp.release.value=.2;
-  const vg=c.createGain();vg.gain.value=m.voc;const cv=c.createConvolver();cv.buffer=impulse(c);const wet=c.createGain();wet.gain.value=m.rev*.7;
-  v.connect(hp).connect(cp).connect(vg);vg.connect(c.destination);vg.connect(cv).connect(wet).connect(c.destination);
-  const sh=(m.shift-t.lat)/1000,vo=at-sh;
-  s.start(when,at);if(vo>=0)v.start(when,vo);else v.start(when-vo,0);
-  if(len&&len<inst.duration-.5){ig.gain.setValueAtTime(m.inst,when+len-3);ig.gain.linearRampToValueAtTime(0,when+len)}
-  return {src:s,voc:v,ig,vg,wet};
-}
-$('bPreview').onclick=async()=>{const t=takes[sel];if(!t)return;await ensureCtx().resume();stopAll();
-  mode='preview';t0=ctx.currentTime+.1;from=0;nodes=graph(ctx,t,t0,0);$('expSt').textContent='';ui();loop()};
-
-function wav(b){
-  const ch=b.numberOfChannels,n=b.length,o=new DataView(new ArrayBuffer(44+n*ch*2)),w=(p,s)=>{for(let i=0;i<s.length;i++)o.setUint8(p+i,s.charCodeAt(i))};
-  w(0,'RIFF');o.setUint32(4,36+n*ch*2,true);w(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,ch,true);o.setUint32(24,b.sampleRate,true);o.setUint32(28,b.sampleRate*ch*2,true);o.setUint16(32,ch*2,true);o.setUint16(34,16,true);w(36,'data');o.setUint32(40,n*ch*2,true);
-  const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let pk=0;for(const c of d)for(let i=0;i<n;i+=4)pk=Math.max(pk,Math.abs(c[i]));const g=pk>.97?.97/pk:1;
-  let p=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,d[c][i]*g));o.setInt16(p,s<0?s*0x8000:s*0x7fff,true);p+=2}
-  return new Blob([o],{type:'audio/wav'});
-}
-$('bExport').onclick=async()=>{
-  const t=takes[sel];if(!t)return;stopAll();$('bExport').disabled=true;$('expSt').textContent='Mix wordt gemaakt…';
-  try{
-    const sr=ctx.sampleRate,len=Math.min(inst.duration,t.buf.duration+3),oc=new OfflineAudioContext(2,Math.round(len*sr),sr);
-    graph(oc,t,0,0,len);const out=await oc.startRendering();const blob=wav(out);
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download=(($('title').value||'zingstudio').replace(/[^\w\- ]+/g,'').trim()||'zingstudio')+' - take '+t.id+'.wav';
-    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    $('expSt').textContent='Klaar: '+(blob.size/1048576).toFixed(1).replace('.',',')+' MB WAV gedownload.';
-  }catch(e){$('expSt').textContent='Exporteren mislukt: '+e.message}
-  ui();
-};
-
-parseText();render(0);ui();
-}
-</script>
+<script src="dsp.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
